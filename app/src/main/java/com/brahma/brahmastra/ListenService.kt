@@ -94,10 +94,10 @@ if (hasStart && hasName) {
     private fun showLogo() {
         if (logoView != null) return
         val wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        val view = ImageView(this)
-        view.setImageResource(applicationInfo.icon)
+        val view = GlowView(this)
+        
         val params = WindowManager.LayoutParams(
-            600, 600,
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
