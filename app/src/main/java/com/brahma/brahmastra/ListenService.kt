@@ -58,13 +58,13 @@ class ListenService : Service() {
                 val list = results
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 val text = list?.joinToString(" ")?.lowercase() ?: ""
-                if (text.contains("start") &&
-                    (text.contains("brahmastra") ||
-                        text.contains("bramhastra") ||
-                        text.contains("ब्रह्मास्त्र"))
-                ) {
-                    showLogo()
-                }
+                android.widget.Toast.makeText(this@ListenService, text, android.widget.Toast.LENGTH_SHORT).show()
+val hasStart = text.contains("start") || text.contains("स्टार्ट")
+val hasName = text.contains("brah") || text.contains("bram") ||
+    text.contains("ब्रह्म") || text.contains("ब्रम्ह")
+if (hasStart && hasName) {
+    showLogo()
+}
                 restart()
             }
             override fun onError(error: Int) { restart() }
