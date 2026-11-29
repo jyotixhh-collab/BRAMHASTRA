@@ -22,7 +22,7 @@ import android.widget.ImageView
 class ListenService : Service() {
 
     private var recognizer: SpeechRecognizer? = null
-    private var logoView: ImageView? = null
+    private var logoView: GlowView? = null
     private val handler = Handler(Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
