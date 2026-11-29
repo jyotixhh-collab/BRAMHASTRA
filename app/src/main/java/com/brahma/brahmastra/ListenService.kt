@@ -17,7 +17,7 @@ import android.speech.SpeechRecognizer
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.ImageView
-import com.brahma.brahmastra.R
+
 
 class ListenService : Service() {
 
@@ -95,7 +95,7 @@ class ListenService : Service() {
         if (logoView != null) return
         val wm = getSystemService(WINDOW_SERVICE) as WindowManager
         val view = ImageView(this)
-        view.setImageResource(R.drawable.logo)
+        view.setImageResource(applicationInfo.icon)
         val params = WindowManager.LayoutParams(
             600, 600,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
