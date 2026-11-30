@@ -66,7 +66,12 @@ val rect = RectF(
 )
 canvas.drawBitmap(it, null, rect, bitmapPaint)
         }
-
+if (logo == null) {
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    p.color = Color.WHITE
+    p.textSize = 48f
+    canvas.drawText("logo_new nahi mila", 40f, height / 2f, p)
+}
         postInvalidateOnAnimation()
     }
 }
