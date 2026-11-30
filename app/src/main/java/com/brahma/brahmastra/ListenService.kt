@@ -15,9 +15,8 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.WindowManager
-import android.widget.ImageView
-
 
 class ListenService : Service() {
 
@@ -58,13 +57,19 @@ class ListenService : Service() {
                 val list = results
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 val text = list?.joinToString(" ")?.lowercase() ?: ""
-                android.widget.Toast.makeText(this@ListenService, text, android.widget.Toast.LENGTH_SHORT).show()
-val hasStart = text.contains("start") || text.contains("स्टार्ट")
-val hasName = text.contains("brah") || text.contains("bram") ||
-    text.contains("ब्रह्म") || text.contains("ब्रम्ह")
-if (hasStart && hasName) {
-    showLogo()
-}
+
+                val hasName = text.contains("brah") || text.contains("bram") ||
+                    text.contains("ब्रह्म") || text.contains("ब्रम्ह")
+                val hasStart = text.contains("start") || text.contains("स्टार्ट")
+                val hasStop = text.contains("stop") || text.contains("end") ||
+                    text.contains("स्टॉप") || text.contains("एंड") ||
+                    text.contains("बंद")
+
+                if (hasName && hasStop) {
+                    hideLogo()
+                } else if (hasName && hasStart) {
+                    showLogo()
+                }
                 restart()
             }
             override fun onError(error: Int) { restart() }
@@ -95,9 +100,15 @@ if (hasStart && hasName) {
         if (logoView != null) return
         val wm = getSystemService(WINDOW_SERVICE) as WindowManager
         val view = GlowView(this)
-        
+        view.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_DOWN) {
+                hideLogo()
+            }
+            true
+        }
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
@@ -107,11 +118,19 @@ if (hasStart && hasName) {
         logoView = view
     }
 
+    private fun hideLogo() {
+        logoView?.let {
+            try {
+                (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it)
+            } catch (e: Exception) {
+            }
+        }
+        logoView = null
+    }
+
     override fun onDestroy() {
         recognizer?.destroy()
-        logoView?.let {
-            (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it)
-        }
+        hideLogo()
         super.onDestroy()
     }
 }
