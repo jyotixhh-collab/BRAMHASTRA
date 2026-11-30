@@ -1,11 +1,11 @@
 package com.brahma.brahmastra
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
 import android.view.View
 import kotlin.math.PI
 import kotlin.math.cos
@@ -18,61 +18,72 @@ class GlowView(context: Context) : View(context) {
         strokeCap = Paint.Cap.ROUND
     }
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val logo = try {
-        val opts = BitmapFactory.Options()
-opts.inSampleSize = 2
-BitmapFactory.decodeResource(resources, R.drawable.logo_new, opts)
-    } catch (e: Exception) {
-        null
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = 48f
     }
 
-    private var startTime = System.currentTimeMillis()
+    private val logo: Bitmap? = loadLogo(context)
+    private val startTime = System.currentTimeMillis()
+
+    private fun loadLogo(ctx: Context): Bitmap? {
+        return try {
+            val id = ctx.resources.getIdentifier("logo_new", "drawable", ctx.packageName)
+            if (id == 0) {
+                null
+            } else {
+                val opts = BitmapFactory.Options()
+                opts.inSampleSize = 2
+                BitmapFactory.decodeResource(ctx.resources, id, opts)
+            }
+        } catch (e: Throwable) {
+            null
+        }
+    }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         canvas.drawColor(Color.BLACK)
 
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val cx = w / 2f
+        val cy = h / 2f
         val t = (System.currentTimeMillis() - startTime) / 1000f
-        val cx = width / 2f
-        val baseY = height / 2f
-        val floatY = baseY + sin(t * 2f) * (height * 0.04f)
 
-        val logoSize = width * 0.55f
+        val floatY = (sin(t * 2f) * 25f).toFloat()
+        val logoSize = w * 0.7f
 
-        // रेडिएशन की किरणें
-        val rayCount = 48
-        for (i in 0 until rayCount) {
-            val angle = (i.toFloat() / rayCount) * 2f * PI.toFloat() + t * 0.4f
-            val phase = ((t * 0.9f + i * 0.13f) % 1f)
-            val inner = logoSize * 0.45f + phase * logoSize * 0.9f
-            val outer = inner + logoSize * 0.18f
-            val alpha = ((1f - phase) * 200).toInt().coerceIn(0, 255)
-            rayPaint.color = Color.argb(alpha, 255, 110, 20)
-            rayPaint.strokeWidth = 4f + (1f - phase) * 6f
+        val rays = 48
+        for (i in 0 until rays) {
+            val angle = (i.toFloat() / rays) * 2f * PI.toFloat() + t * 0.3f
+            val pulse = (sin(t * 3f + i) * 0.5f + 0.5f)
+            val inner = logoSize * 0.45f
+            val outer = inner + 60f + pulse * 140f
+            rayPaint.color = Color.argb((80 + pulse * 150).toInt(), 255, 120, 0)
+            rayPaint.strokeWidth = 3f + pulse * 5f
             canvas.drawLine(
-                cx + cos(angle) * inner, floatY + sin(angle) * inner,
-                cx + cos(angle) * outer, floatY + sin(angle) * outer,
+                cx + cos(angle) * inner, cy + floatY + sin(angle) * inner,
+                cx + cos(angle) * outer, cy + floatY + sin(angle) * outer,
                 rayPaint
             )
         }
 
-        // लोगो
-        logo?.let {
-            val ratio = it.height.toFloat() / it.width.toFloat()
-val w = logoSize
-val h = logoSize * ratio
-val rect = RectF(
-    cx - w / 2, floatY - h / 2,
-    cx + w / 2, floatY + h / 2
-)
-canvas.drawBitmap(it, null, rect, bitmapPaint)
+        val bmp = logo
+        if (bmp != null && bmp.width > 0) {
+            val ratio = bmp.height.toFloat() / bmp.width.toFloat()
+            val dw = logoSize
+            val dh = logoSize * ratio
+            val left = cx - dw / 2f
+            val top = cy + floatY - dh / 2f
+            val src = android.graphics.Rect(0, 0, bmp.width, bmp.height)
+            val dst = android.graphics.RectF(left, top, left + dw, top + dh)
+            canvas.drawBitmap(bmp, src, dst, bitmapPaint)
+        } else {
+            canvas.drawText("logo_new nahi mila", 40f, h / 2f, textPaint)
         }
-if (logo == null) {
-    val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    p.color = Color.WHITE
-    p.textSize = 48f
-    canvas.drawText("logo_new nahi mila", 40f, height / 2f, p)
-}
+
         postInvalidateOnAnimation()
     }
 }
+        
