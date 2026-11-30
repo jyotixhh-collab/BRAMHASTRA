@@ -57,11 +57,14 @@ class GlowView(context: Context) : View(context) {
 
         // लोगो
         logo?.let {
-            val rect = RectF(
-                cx - logoSize / 2, floatY - logoSize / 2,
-                cx + logoSize / 2, floatY + logoSize / 2
-            )
-            canvas.drawBitmap(it, null, rect, bitmapPaint)
+            val ratio = it.height.toFloat() / it.width.toFloat()
+val w = logoSize
+val h = logoSize * ratio
+val rect = RectF(
+    cx - w / 2, floatY - h / 2,
+    cx + w / 2, floatY + h / 2
+)
+canvas.drawBitmap(it, null, rect, bitmapPaint)
         }
 
         postInvalidateOnAnimation()
