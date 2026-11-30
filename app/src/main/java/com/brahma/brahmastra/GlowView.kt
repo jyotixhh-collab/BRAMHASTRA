@@ -19,10 +19,9 @@ class GlowView(context: Context) : View(context) {
     }
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val logo = try {
-        val id = resources.getIdentifier("logo_new", "drawable", context.packageName)
         val opts = BitmapFactory.Options()
 opts.inSampleSize = 2
-BitmapFactory.decodeResource(resources, id, opts)
+BitmapFactory.decodeResource(resources, R.drawable.logo_new, opts)
     } catch (e: Exception) {
         null
     }
