@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
 import android.view.View
 import kotlin.math.PI
 import kotlin.math.cos
@@ -28,13 +30,10 @@ class GlowView(context: Context) : View(context) {
 
     private fun loadLogo(ctx: Context): Bitmap? {
         return try {
-            val id = ctx.resources.getIdentifier("logo_new", "drawable", ctx.packageName)
-            if (id == 0) {
-                null
-            } else {
-                val opts = BitmapFactory.Options()
-                opts.inSampleSize = 2
-                BitmapFactory.decodeResource(ctx.resources, id, opts)
+            val opts = BitmapFactory.Options()
+            opts.inSampleSize = 2
+            ctx.assets.open("logo_new.png").use { stream ->
+                BitmapFactory.decodeStream(stream, null, opts)
             }
         } catch (e: Throwable) {
             null
@@ -51,13 +50,13 @@ class GlowView(context: Context) : View(context) {
         val cy = h / 2f
         val t = (System.currentTimeMillis() - startTime) / 1000f
 
-        val floatY = (sin(t * 2f) * 25f).toFloat()
+        val floatY = sin(t * 2f) * 25f
         val logoSize = w * 0.7f
 
         val rays = 48
         for (i in 0 until rays) {
             val angle = (i.toFloat() / rays) * 2f * PI.toFloat() + t * 0.3f
-            val pulse = (sin(t * 3f + i) * 0.5f + 0.5f)
+            val pulse = sin(t * 3f + i) * 0.5f + 0.5f
             val inner = logoSize * 0.45f
             val outer = inner + 60f + pulse * 140f
             rayPaint.color = Color.argb((80 + pulse * 150).toInt(), 255, 120, 0)
@@ -76,14 +75,13 @@ class GlowView(context: Context) : View(context) {
             val dh = logoSize * ratio
             val left = cx - dw / 2f
             val top = cy + floatY - dh / 2f
-            val src = android.graphics.Rect(0, 0, bmp.width, bmp.height)
-            val dst = android.graphics.RectF(left, top, left + dw, top + dh)
+            val src = Rect(0, 0, bmp.width, bmp.height)
+            val dst = RectF(left, top, left + dw, top + dh)
             canvas.drawBitmap(bmp, src, dst, bitmapPaint)
         } else {
-            canvas.drawText("logo_new nahi mila", 40f, h / 2f, textPaint)
+            canvas.drawText("logo assets me nahi mila", 40f, h / 2f, textPaint)
         }
 
         postInvalidateOnAnimation()
     }
 }
-        
