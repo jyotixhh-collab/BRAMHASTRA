@@ -6,17 +6,20 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.provider.ContactsContract
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
+import android.widget.Toast
 
 class ListenService : Service() {
 
@@ -49,6 +52,12 @@ class ListenService : Service() {
         startForeground(1, notification)
     }
 
+    private fun toast(msg: String) {
+        handler.post {
+            Toast.makeText(applicationContext, msg, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun startListening() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) return
         recognizer = SpeechRecognizer.createSpeechRecognizer(this)
@@ -58,18 +67,24 @@ class ListenService : Service() {
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 val text = list?.joinToString(" ")?.lowercase() ?: ""
 
+                if (text.isNotBlank()) {
+                    toast("Suna: " + text)
+                }
+
                 val hasName = text.contains("brah") || text.contains("bram") ||
                     text.contains("ब्रह्म") || text.contains("ब्रम्ह")
                 val hasStart = text.contains("start") || text.contains("स्टार्ट")
                 val hasStop = text.contains("stop") || text.contains("end") ||
                     text.contains("स्टॉप") || text.contains("एंड") ||
                     text.contains("बंद")
-if (text.contains("कॉल") || text.contains("call") || text.contains("लगाओ")) {
-    callByName(text)
-    restart()
-    return
-}
-                if (hasName && hasStop) {
+                val hasCall = text.contains("कॉल") || text.contains("call") ||
+                    text.contains("काल") || text.contains("कोल") ||
+                    text.contains("लगाओ") || text.contains("मिलाओ") ||
+                    text.contains("लगा दो") || text.contains("फोन")
+
+                if (hasCall) {
+                    callByName(text)
+                } else if (hasName && hasStop) {
                     hideLogo()
                 } else if (hasName && hasStart) {
                     showLogo()
@@ -90,14 +105,63 @@ if (text.contains("कॉल") || text.contains("call") || text.contains("लग
 
     private fun restart() {
         handler.postDelayed({
-            val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            i.putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-            )
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
-            recognizer?.startListening(i)
+            try {
+                val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                i.putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                )
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                recognizer?.startListening(i)
+            } catch (e: Throwable) {
+            }
         }, 500)
+    }
+
+    private fun callByName(spoken: String) {
+        try {
+            var name = spoken
+            val junk = listOf(
+                "ब्रह्मास्त्र", "ब्रम्हास्त्र", "brahmastra", "bramhastra",
+                "कॉल", "call", "काल", "कोल", "लगाओ", "मिलाओ", "लगा दो",
+                "फोन", "करो", "karo", "को", "ko", "दो", "जी"
+            )
+            for (j in junk) {
+                name = name.replace(j, " ", ignoreCase = true)
+            }
+            name = name.trim().split(" ").firstOrNull { it.isNotBlank() } ?: ""
+
+            if (name.isBlank()) {
+                toast("Naam nahi mila")
+                return
+            }
+
+            var number: String? = null
+            val cursor = contentResolver.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(
+                    ContactsContract.CommonDataKinds.Phone.NUMBER,
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
+                ),
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?",
+                arrayOf("%" + name + "%"),
+                null
+            )
+            cursor?.use {
+                if (it.moveToFirst()) number = it.getString(0)
+            }
+
+            toast("Naam: " + name + "  Number: " + number)
+
+            if (number != null) {
+                val callIntent = Intent(Intent.ACTION_CALL)
+                callIntent.data = Uri.parse("tel:" + number)
+                callIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(callIntent)
+            }
+        } catch (e: Throwable) {
+            toast("Call error: " + e.message)
+        }
     }
 
     private fun showLogo() {
@@ -131,40 +195,7 @@ if (text.contains("कॉल") || text.contains("call") || text.contains("लग
         }
         logoView = null
     }
-private fun callByName(spoken: String) {
-    try {
-        android.widget.Toast.makeText(applicationContext, "Suna: " + spoken, android.widget.Toast.LENGTH_LONG).show()
-        var name = spoken
-        val junk = listOf("कॉल", "call", "लगाओ", "को", "ब्रह्मास्त्र", "brahmastra", "करो", "karo", "kar", "दो")
-        for (j in junk) {
-            name = name.replace(j, " ", ignoreCase = true)
-        }
-        name = name.trim().split(" ").firstOrNull { it.isNotBlank() } ?: return
 
-        val cursor = contentResolver.query(
-            android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            arrayOf(
-                android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
-                android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
-            ),
-            android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?",
-            arrayOf("%$name%"),
-            null
-        )
-        var number: String? = null
-        cursor?.use {
-            if (it.moveToFirst()) number = it.getString(0)
-        }
-        android.widget.Toast.makeText(applicationContext, "Naam: " + name + " Number: " + number, android.widget.Toast.LENGTH_LONG).show()
-        if (number != null) {
-            val callIntent = Intent(Intent.ACTION_CALL)
-            callIntent.data = android.net.Uri.parse("tel:" + number)
-            callIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(callIntent)
-        }
-    } catch (e: Throwable) {
-    }
-}
     override fun onDestroy() {
         recognizer?.destroy()
         hideLogo()
