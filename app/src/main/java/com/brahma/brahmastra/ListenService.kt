@@ -76,18 +76,20 @@ class ListenService : Service() {
                     toast("Suna: " + text)
                 }
 
-                val hasName = text.contains("brah") || text.contains("bram") ||
-                    text.contains("ब्रह्म") || text.contains("ब्रम्ह")
-                val hasStart = text.contains("start") || text.contains("स्टार्ट")
-                val hasStop = text.contains("stop") || text.contains("end") ||
-                    text.contains("स्टॉप") || text.contains("एंड") ||
-                    text.contains("बंद")
-                val hasCall = text.contains("कॉल") || text.contains("call") ||
-                    text.contains("काल") || text.contains("कोल") ||
-                    text.contains("लगाओ") || text.contains("मिलाओ") ||
-                 val hasOpen = text.contains("खोलो") || text.contains("खोल") ||
+            val hasName = text.contains("brah") || text.contains("bram") ||
+    text.contains("ब्रह्म") || text.contains("ब्रम्ह")
+val hasStart = text.contains("start") || text.contains("स्टार्ट")
+val hasStop = text.contains("stop") || text.contains("end") ||
+    text.contains("स्टॉप") || text.contains("एंड") ||
+    text.contains("बंद")
+val hasCall = text.contains("कॉल") || text.contains("call") ||
+    text.contains("काल") || text.contains("कोल") ||
+    text.contains("लगाओ") || text.contains("मिलाओ") ||
+    text.contains("लगा दो") || text.contains("फोन")
+val hasOpen = text.contains("खोलो") || text.contains("खोल") ||
     text.contains("ओपन") || text.contains("open") ||
-    text.contains("चालू")   text.contains("लगा दो") || text.contains("फोन")
+    text.contains("चालू")
+
 if (hasName && hasStop) {
     hideAll()
 } else if (hasName && hasStart) {
@@ -100,6 +102,7 @@ if (hasName && hasStop) {
     shrinkToCorner()
     openApp(text)
 }
+restart()    
                 
             }
             override fun onError(error: Int) { restart() }
