@@ -85,18 +85,22 @@ class ListenService : Service() {
                 val hasCall = text.contains("कॉल") || text.contains("call") ||
                     text.contains("काल") || text.contains("कोल") ||
                     text.contains("लगाओ") || text.contains("मिलाओ") ||
-                    text.contains("लगा दो") || text.contains("फोन")
-
-                if (hasName && hasStop) {
-                    hideAll()
-                } else if (hasName && hasStart) {
-                    hideMini()
-                    showLogo()
-                } else if (hasCall && isActive()) {
-                    shrinkToCorner()
-                    callByName(text)
-                }
-                restart()
+                 val hasOpen = text.contains("खोलो") || text.contains("खोल") ||
+    text.contains("ओपन") || text.contains("open") ||
+    text.contains("चालू")   text.contains("लगा दो") || text.contains("फोन")
+if (hasName && hasStop) {
+    hideAll()
+} else if (hasName && hasStart) {
+    hideMini()
+    showLogo()
+} else if (hasCall && isActive()) {
+    shrinkToCorner()
+    callByName(text)
+} else if (hasOpen && isActive()) {
+    shrinkToCorner()
+    openApp(text)
+}
+                
             }
             override fun onError(error: Int) { restart() }
             override fun onReadyForSpeech(params: Bundle?) {}
@@ -109,7 +113,84 @@ class ListenService : Service() {
         })
         restart()
     }
+private fun openApp(spoken: String) {
+    try {
+        var name = spoken
+        val junk = listOf(
+            "ब्रह्मास्त्र", "ब्रम्हास्त्र", "brahmastra", "bramhastra",
+            "खोलो", "खोल", "ओपन", "open", "चालू", "करो", "karo",
+            "को", "ko", "दो", "जी", "ऐप", "app", "एप"
+        )
+        for (j in junk) {
+            name = name.replace(j, " ", ignoreCase = true)
+        }
+        val words = name.trim().split(" ").filter { it.isNotBlank() }
+        if (words.isEmpty()) {
+            toast("App ka naam nahi mila")
+            return
+        }
 
+        val aliases = mapOf(
+            "कैमरा" to "camera", "कैमरे" to "camera",
+            "यूट्यूब" to "youtube", "यूटयूब" to "youtube",
+            "व्हाट्सएप" to "whatsapp", "व्हाट्सऐप" to "whatsapp", "वाट्सएप" to "whatsapp",
+            "इंस्टाग्राम" to "instagram", "इंस्टा" to "instagram",
+            "गूगल" to "google", "क्रोम" to "chrome",
+            "सेटिंग" to "settings", "सेटिंग्स" to "settings",
+            "गैलरी" to "gallery", "फोटो" to "photos", "फोटोज" to "photos",
+            "मैप्स" to "maps", "मैप" to "maps",
+            "जीमेल" to "gmail", "टेलीग्राम" to "telegram",
+            "कैलकुलेटर" to "calculator", "घड़ी" to "clock",
+            "म्यूजिक" to "music", "स्पॉटिफाई" to "spotify",
+            "फेसबुक" to "facebook", "ट्विटर" to "twitter",
+            "डायलर" to "phone", "फोन" to "phone", "कॉन्टैक्ट" to "contacts"
+        )
+        val target = words.joinToString(" ")
+        var eng = target.lowercase()
+        for ((hi, en) in aliases) {
+            if (target.contains(hi)) {
+                eng = en
+                break
+            }
+        }
+
+        val pm = packageManager
+        val launchIntent = Intent(Intent.ACTION_MAIN)
+        launchIntent.addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = pm.queryIntentActivities(launchIntent, 0)
+
+        var bestPackage: String? = null
+        var bestLabel = ""
+        var bestScore = 0
+        for (info in apps) {
+            val label = info.loadLabel(pm).toString().lowercase()
+            var s = 0
+            if (label == eng) s = 100
+            else if (label.contains(eng) && eng.length >= 3) s = 50 + eng.length
+            else if (eng.contains(label) && label.length >= 3) s = 30 + label.length
+            if (s > bestScore) {
+                bestScore = s
+                bestPackage = info.activityInfo.packageName
+                bestLabel = label
+            }
+        }
+
+        if (bestPackage != null) {
+            val open = pm.getLaunchIntentForPackage(bestPackage)
+            if (open != null) {
+                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                toast("Khol raha hoon: " + bestLabel)
+                startActivity(open)
+            } else {
+                toast("App khul nahi paya: " + bestLabel)
+            }
+        } else {
+            toast("App nahi mila: " + eng)
+        }
+    } catch (e: Throwable) {
+        toast("Open error: " + e.message)
+    }
+}
     private fun restart() {
         handler.postDelayed({
             try {
