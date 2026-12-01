@@ -117,26 +117,53 @@ class ListenService : Service() {
             }
         }, 500)
     }
+private fun callByName(spoken: String) {
+    try {
+        var name = spoken
+        val junk = listOf(
+            "ब्रह्मास्त्र", "ब्रम्हास्त्र", "brahmastra", "bramhastra",
+            "कॉल", "call", "काल", "कोल", "लगाओ", "मिलाओ", "लगा दो",
+            "फोन", "करो", "karo", "को", "ko", "दो", "जी"
+        )
+        for (j in junk) {
+            name = name.replace(j, " ", ignoreCase = true)
+        }
+        name = name.trim().split(" ").firstOrNull { it.isNotBlank() } ?: ""
 
-    private fun callByName(spoken: String) {
-        try {
-            var name = spoken
-            val junk = listOf(
-                "ब्रह्मास्त्र", "ब्रम्हास्त्र", "brahmastra", "bramhastra",
-                "कॉल", "call", "काल", "कोल", "लगाओ", "मिलाओ", "लगा दो",
-                "फोन", "करो", "karo", "को", "ko", "दो", "जी"
-            )
-            for (j in junk) {
-                name = name.replace(j, " ", ignoreCase = true)
-            }
-            name = name.trim().split(" ").firstOrNull { it.isNotBlank() } ?: ""
+        if (name.isBlank()) {
+            toast("Naam nahi mila")
+            return
+        }
 
-            if (name.isBlank()) {
-                toast("Naam nahi mila")
-                return
-            }
+        val map = mapOf(
+            "अ" to "a", "आ" to "a", "इ" to "i", "ई" to "i", "उ" to "u", "ऊ" to "u",
+            "ए" to "e", "ऐ" to "ai", "ओ" to "o", "औ" to "au",
+            "क" to "k", "ख" to "kh", "ग" to "g", "घ" to "gh", "च" to "ch", "छ" to "chh",
+            "ज" to "j", "झ" to "jh", "ट" to "t", "ठ" to "th", "ड" to "d", "ढ" to "dh",
+            "त" to "t", "थ" to "th", "द" to "d", "ध" to "dh", "न" to "n",
+            "प" to "p", "फ" to "f", "ब" to "b", "भ" to "bh", "म" to "m",
+            "य" to "y", "र" to "r", "ल" to "l", "व" to "v", "श" to "sh", "ष" to "sh",
+            "स" to "s", "ह" to "h",
+            "ा" to "a", "ि" to "i", "ी" to "i", "ु" to "u", "ू" to "u",
+            "े" to "e", "ै" to "ai", "ो" to "o", "ौ" to "au",
+            "ं" to "n", "ँ" to "n", "्" to "", "़" to ""
+        )
+        var eng = ""
+        for (ch in name) {
+            eng += map[ch.toString()] ?: ch.toString()
+        }
 
-            var number: String? = null
+        val tries = ArrayList<String>()
+        tries.add(name)
+        tries.add(eng)
+        var shorter = eng
+        while (shorter.length > 3) {
+            shorter = shorter.dropLast(1)
+            tries.add(shorter)
+        }
+
+        var number: String? = null
+        for (t in tries) {
             val cursor = contentResolver.query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                 arrayOf(
@@ -144,25 +171,27 @@ class ListenService : Service() {
                     ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
                 ),
                 ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?",
-                arrayOf("%" + name + "%"),
+                arrayOf("%" + t + "%"),
                 null
             )
             cursor?.use {
                 if (it.moveToFirst()) number = it.getString(0)
             }
-
-            toast("Naam: " + name + "  Number: " + number)
-
-            if (number != null) {
-                val callIntent = Intent(Intent.ACTION_CALL)
-                callIntent.data = Uri.parse("tel:" + number)
-                callIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                startActivity(callIntent)
-            }
-        } catch (e: Throwable) {
-            toast("Call error: " + e.message)
+            if (number != null) break
         }
+
+        toast("Naam: " + name + " (" + eng + ")  Number: " + number)
+
+        if (number != null) {
+            val callIntent = Intent(Intent.ACTION_CALL)
+            callIntent.data = Uri.parse("tel:" + number)
+            callIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(callIntent)
+        }
+    } catch (e: Throwable) {
+        toast("Call error: " + e.message)
     }
+}
 
     private fun showLogo() {
         if (logoView != null) return
