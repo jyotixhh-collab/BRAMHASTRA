@@ -39,7 +39,16 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
             return
         }
-
+if (Build.VERSION.SDK_INT >= 23 &&
+    (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED ||
+     checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED)
+) {
+    requestPermissions(
+        arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE),
+        2
+    )
+    return
+}
         if (!Settings.canDrawOverlays(this)) {
             val i = Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
