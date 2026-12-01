@@ -25,6 +25,7 @@ class ListenService : Service() {
 
     private var recognizer: SpeechRecognizer? = null
     private var logoView: GlowView? = null
+    private var miniView: GlowView? = null
     private val handler = Handler(Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -58,6 +59,10 @@ class ListenService : Service() {
         }
     }
 
+    private fun isActive(): Boolean {
+        return logoView != null || miniView != null
+    }
+
     private fun startListening() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) return
         recognizer = SpeechRecognizer.createSpeechRecognizer(this)
@@ -82,12 +87,14 @@ class ListenService : Service() {
                     text.contains("लगाओ") || text.contains("मिलाओ") ||
                     text.contains("लगा दो") || text.contains("फोन")
 
-                if (hasCall && logoView !=null) {
-                    callByName(text)
-                } else if (hasName && hasStop) {
-                    hideLogo()
+                if (hasName && hasStop) {
+                    hideAll()
                 } else if (hasName && hasStart) {
+                    hideMini()
                     showLogo()
+                } else if (hasCall && isActive()) {
+                    shrinkToCorner()
+                    callByName(text)
                 }
                 restart()
             }
@@ -117,114 +124,115 @@ class ListenService : Service() {
             }
         }, 500)
     }
-private fun callByName(spoken: String) {
-    try {
-        var name = spoken
-        val junk = listOf(
-            "ब्रह्मास्त्र", "ब्रम्हास्त्र", "brahmastra", "bramhastra",
-            "कॉल", "call", "काल", "कोल", "लगाओ", "मिलाओ", "लगा दो",
-            "फोन", "करो", "karo", "को", "ko", "दो", "जी"
-        )
-        for (j in junk) {
-            name = name.replace(j, " ", ignoreCase = true)
-        }
-        val words = name.trim().split(" ").filter { it.isNotBlank() }
-        if (words.isEmpty()) {
-            toast("Naam nahi mila")
-            return
-        }
 
-        val map = mapOf(
-            "अ" to "a", "आ" to "a", "इ" to "i", "ई" to "i", "उ" to "u", "ऊ" to "u",
-            "ए" to "e", "ऐ" to "ai", "ओ" to "o", "औ" to "au",
-            "क" to "k", "ख" to "kh", "ग" to "g", "घ" to "gh", "च" to "ch", "छ" to "chh",
-            "ज" to "j", "झ" to "jh", "ट" to "t", "ठ" to "th", "ड" to "d", "ढ" to "dh",
-            "त" to "t", "थ" to "th", "द" to "d", "ध" to "dh", "न" to "n",
-            "प" to "p", "फ" to "f", "ब" to "b", "भ" to "bh", "म" to "m",
-            "य" to "y", "र" to "r", "ल" to "l", "व" to "v", "श" to "sh", "ष" to "sh",
-            "स" to "s", "ह" to "h",
-            "ा" to "a", "ि" to "i", "ी" to "i", "ु" to "u", "ू" to "u",
-            "े" to "e", "ै" to "ai", "ो" to "o", "ौ" to "au",
-            "ं" to "n", "ँ" to "n", "्" to "", "़" to ""
-        )
-        val engWords = ArrayList<String>()
-        for (w in words) {
-            if (w == "सर") {
-                engWords.add("sir")
-                continue
+    private fun callByName(spoken: String) {
+        try {
+            var name = spoken
+            val junk = listOf(
+                "ब्रह्मास्त्र", "ब्रम्हास्त्र", "brahmastra", "bramhastra",
+                "कॉल", "call", "काल", "कोल", "लगाओ", "मिलाओ", "लगा दो",
+                "फोन", "करो", "karo", "को", "ko", "दो", "जी"
+            )
+            for (j in junk) {
+                name = name.replace(j, " ", ignoreCase = true)
             }
-            var e = ""
-            for (ch in w) {
-                e += map[ch.toString()] ?: ch.toString()
+            val words = name.trim().split(" ").filter { it.isNotBlank() }
+            if (words.isEmpty()) {
+                toast("Naam nahi mila")
+                return
             }
-            engWords.add(e)
-        }
-        val engFull = engWords.joinToString(" ")
 
-        val names = ArrayList<String>()
-        val numbers = ArrayList<String>()
-        val cursor = contentResolver.query(
-            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            arrayOf(
-                ContactsContract.CommonDataKinds.Phone.NUMBER,
-                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
-            ),
-            null, null, null
-        )
-        cursor?.use {
-            while (it.moveToNext()) {
-                numbers.add(it.getString(0) ?: "")
-                names.add(it.getString(1) ?: "")
+            val map = mapOf(
+                "अ" to "a", "आ" to "a", "इ" to "i", "ई" to "i", "उ" to "u", "ऊ" to "u",
+                "ए" to "e", "ऐ" to "ai", "ओ" to "o", "औ" to "au",
+                "क" to "k", "ख" to "kh", "ग" to "g", "घ" to "gh", "च" to "ch", "छ" to "chh",
+                "ज" to "j", "झ" to "jh", "ट" to "t", "ठ" to "th", "ड" to "d", "ढ" to "dh",
+                "त" to "t", "थ" to "th", "द" to "d", "ध" to "dh", "न" to "n",
+                "प" to "p", "फ" to "f", "ब" to "b", "भ" to "bh", "म" to "m",
+                "य" to "y", "र" to "r", "ल" to "l", "व" to "v", "श" to "sh", "ष" to "sh",
+                "स" to "s", "ह" to "h",
+                "ा" to "a", "ि" to "i", "ी" to "i", "ु" to "u", "ू" to "u",
+                "े" to "e", "ै" to "ai", "ो" to "o", "ौ" to "au",
+                "ं" to "n", "ँ" to "n", "्" to "", "़" to ""
+            )
+            val engWords = ArrayList<String>()
+            for (w in words) {
+                if (w == "सर") {
+                    engWords.add("sir")
+                    continue
+                }
+                var e = ""
+                for (ch in w) {
+                    e += map[ch.toString()] ?: ch.toString()
+                }
+                engWords.add(e)
             }
-        }
+            val engFull = engWords.joinToString(" ")
 
-        fun score(contact: String): Int {
-            val c = contact.lowercase().trim()
-            var best = 0
-            if (c == engFull) best = 100
-            else if (c == words.joinToString(" ")) best = 100
-            else {
-                var hit = 0
-                for (ew in engWords) {
-                    if (ew.length >= 3) {
-                        var k = ew
-                        while (k.length >= 3) {
-                            if (c.contains(k)) { hit += k.length; break }
-                            k = k.dropLast(1)
+            val names = ArrayList<String>()
+            val numbers = ArrayList<String>()
+            val cursor = contentResolver.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(
+                    ContactsContract.CommonDataKinds.Phone.NUMBER,
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
+                ),
+                null, null, null
+            )
+            cursor?.use {
+                while (it.moveToNext()) {
+                    numbers.add(it.getString(0) ?: "")
+                    names.add(it.getString(1) ?: "")
+                }
+            }
+
+            fun score(contact: String): Int {
+                val c = contact.lowercase().trim()
+                var best = 0
+                if (c == engFull) best = 100
+                else if (c == words.joinToString(" ")) best = 100
+                else {
+                    var hit = 0
+                    for (ew in engWords) {
+                        if (ew.length >= 3) {
+                            var k = ew
+                            while (k.length >= 3) {
+                                if (c.contains(k)) { hit += k.length; break }
+                                k = k.dropLast(1)
+                            }
                         }
                     }
+                    best = hit
+                    val extra = c.split(" ").size - engWords.size
+                    if (extra > 0) best -= extra
                 }
-                best = hit
-                val extra = c.split(" ").size - engWords.size
-                if (extra > 0) best -= extra
+                return best
             }
-            return best
-        }
 
-        var bestIndex = -1
-        var bestScore = 0
-        for (i in names.indices) {
-            val s = score(names[i])
-            if (s > bestScore) {
-                bestScore = s
-                bestIndex = i
+            var bestIndex = -1
+            var bestScore = 0
+            for (i in names.indices) {
+                val s = score(names[i])
+                if (s > bestScore) {
+                    bestScore = s
+                    bestIndex = i
+                }
             }
-        }
 
-        if (bestIndex >= 0) {
-            val number = numbers[bestIndex]
-            toast("Suna: " + words.joinToString(" ") + " -> " + names[bestIndex] + " " + number)
-            val callIntent = Intent(Intent.ACTION_CALL)
-            callIntent.data = Uri.parse("tel:" + number)
-            callIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(callIntent)
-        } else {
-            toast("Koi contact nahi mila: " + engFull)
+            if (bestIndex >= 0) {
+                val number = numbers[bestIndex]
+                toast("Suna: " + words.joinToString(" ") + " -> " + names[bestIndex] + " " + number)
+                val callIntent = Intent(Intent.ACTION_CALL)
+                callIntent.data = Uri.parse("tel:" + number)
+                callIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(callIntent)
+            } else {
+                toast("Koi contact nahi mila: " + engFull)
+            }
+        } catch (e: Throwable) {
+            toast("Call error: " + e.message)
         }
-    } catch (e: Throwable) {
-        toast("Call error: " + e.message)
     }
-}
 
     private fun showLogo() {
         if (logoView != null) return
@@ -232,7 +240,7 @@ private fun callByName(spoken: String) {
         val view = GlowView(this)
         view.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_DOWN) {
-                hideLogo()
+                shrinkToCorner()
             }
             true
         }
@@ -258,9 +266,56 @@ private fun callByName(spoken: String) {
         logoView = null
     }
 
+    private fun shrinkToCorner() {
+        hideLogo()
+        showMini()
+    }
+
+    private fun showMini() {
+        if (miniView != null) return
+        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        val view = GlowView(this)
+        view.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_DOWN) {
+                hideMini()
+                showLogo()
+            }
+            true
+        }
+        val size = (resources.displayMetrics.density * 90).toInt()
+        val params = WindowManager.LayoutParams(
+            size,
+            size,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        )
+        params.gravity = Gravity.TOP or Gravity.END
+        params.x = 20
+        params.y = 120
+        wm.addView(view, params)
+        miniView = view
+    }
+
+    private fun hideMini() {
+        miniView?.let {
+            try {
+                (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it)
+            } catch (e: Exception) {
+            }
+        }
+        miniView = null
+    }
+
+    private fun hideAll() {
+        hideLogo()
+        hideMini()
+    }
+
     override fun onDestroy() {
         recognizer?.destroy()
-        hideLogo()
+        hideAll()
         super.onDestroy()
     }
 }
