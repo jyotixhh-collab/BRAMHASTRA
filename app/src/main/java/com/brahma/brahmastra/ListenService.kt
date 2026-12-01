@@ -133,6 +133,7 @@ if (text.contains("कॉल") || text.contains("call") || text.contains("लग
     }
 private fun callByName(spoken: String) {
     try {
+        android.widget.Toast.makeText(applicationContext, "Suna: " + spoken, android.widget.Toast.LENGTH_LONG).show()
         var name = spoken
         val junk = listOf("कॉल", "call", "लगाओ", "को", "ब्रह्मास्त्र", "brahmastra", "करो", "karo", "kar", "दो")
         for (j in junk) {
@@ -154,6 +155,7 @@ private fun callByName(spoken: String) {
         cursor?.use {
             if (it.moveToFirst()) number = it.getString(0)
         }
+        android.widget.Toast.makeText(applicationContext, "Naam: " + name + " Number: " + number, android.widget.Toast.LENGTH_LONG).show()
         if (number != null) {
             val callIntent = Intent(Intent.ACTION_CALL)
             callIntent.data = android.net.Uri.parse("tel:" + number)
