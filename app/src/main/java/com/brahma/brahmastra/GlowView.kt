@@ -1,85 +1,58 @@
 package com.brahma.brahmastra
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Movie
 import android.graphics.Paint
-import android.graphics.Rect
-import android.graphics.RectF
+import android.os.SystemClock
 import android.view.View
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 class GlowView(context: Context) : View(context) {
 
-    private val rayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-    }
-    private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         textSize = 48f
     }
 
-    private val logo: Bitmap? = loadLogo(context)
-    private val startTime = System.currentTimeMillis()
-
-    private fun loadLogo(ctx: Context): Bitmap? {
-        return try {
-            val opts = BitmapFactory.Options()
-            opts.inSampleSize = 2
-            ctx.assets.open("logo_new.png").use { stream ->
-                BitmapFactory.decodeStream(stream, null, opts)
-            }
-        } catch (e: Throwable) {
-            null
+    private val movie: Movie? = try {
+        context.assets.open("fire.gif").use { stream ->
+            Movie.decodeStream(stream)
         }
+    } catch (e: Throwable) {
+        null
+    }
+
+    private val startTime = SystemClock.uptimeMillis()
+
+    init {
+        setLayerType(LAYER_TYPE_SOFTWARE, null)
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         canvas.drawColor(Color.BLACK)
 
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val cx = w / 2f
-        val cy = h / 2f
-        val t = (System.currentTimeMillis() - startTime) / 1000f
+        val m = movie
+        if (m != null && m.width() > 0 && m.height() > 0) {
+            var duration = m.duration()
+            if (duration <= 0) duration = 1000
+            val now = (SystemClock.uptimeMillis() - startTime).toInt()
+            m.setTime(now % duration)
 
-        val floatY = sin(t * 2f) * 25f
-        val logoSize = w * 0.7f
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val scale = w / m.width().toFloat()
+            val drawH = m.height() * scale
+            val top = (h - drawH) / 2f
 
-        val rays = 48
-        for (i in 0 until rays) {
-            val angle = (i.toFloat() / rays) * 2f * PI.toFloat() + t * 0.3f
-            val pulse = sin(t * 3f + i) * 0.5f + 0.5f
-            val inner = logoSize * 0.45f
-            val outer = inner + 60f + pulse * 140f
-            rayPaint.color = Color.argb((80 + pulse * 150).toInt(), 255, 120, 0)
-            rayPaint.strokeWidth = 3f + pulse * 5f
-            canvas.drawLine(
-                cx + cos(angle) * inner, cy + floatY + sin(angle) * inner,
-                cx + cos(angle) * outer, cy + floatY + sin(angle) * outer,
-                rayPaint
-            )
-        }
-
-        val bmp = logo
-        if (bmp != null && bmp.width > 0) {
-            val ratio = bmp.height.toFloat() / bmp.width.toFloat()
-            val dw = logoSize
-            val dh = logoSize * ratio
-            val left = cx - dw / 2f
-            val top = cy + floatY - dh / 2f
-            val src = Rect(0, 0, bmp.width, bmp.height)
-            val dst = RectF(left, top, left + dw, top + dh)
-            canvas.drawBitmap(bmp, src, dst, bitmapPaint)
+            canvas.save()
+            canvas.translate(0f, top)
+            canvas.scale(scale, scale)
+            m.draw(canvas, 0f, 0f)
+            canvas.restore()
         } else {
-            canvas.drawText("logo assets me nahi mila", 40f, h / 2f, textPaint)
+            canvas.drawText("fire.gif nahi mila", 40f, height / 2f, textPaint)
         }
 
         postInvalidateOnAnimation()
