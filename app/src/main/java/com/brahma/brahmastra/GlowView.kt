@@ -16,7 +16,7 @@ class GlowView(context: Context) : View(context) {
     }
 
     private val movie: Movie? = try {
-        context.assets.open("fire.gif").use { stream ->
+        context.assets.open("astra.gif").use { stream ->
             Movie.decodeStream(stream)
         }
     } catch (e: Throwable) {
