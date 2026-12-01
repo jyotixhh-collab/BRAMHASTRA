@@ -82,7 +82,7 @@ class ListenService : Service() {
                     text.contains("लगाओ") || text.contains("मिलाओ") ||
                     text.contains("लगा दो") || text.contains("फोन")
 
-                if (hasCall) {
+                if (hasCall && logoview !=null) {
                     callByName(text)
                 } else if (hasName && hasStop) {
                     hideLogo()
