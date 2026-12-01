@@ -64,7 +64,11 @@ class ListenService : Service() {
                 val hasStop = text.contains("stop") || text.contains("end") ||
                     text.contains("स्टॉप") || text.contains("एंड") ||
                     text.contains("बंद")
-
+if (text.contains("कॉल") || text.contains("call") || text.contains("लगाओ")) {
+    callByName(text)
+    restart()
+    return
+}
                 if (hasName && hasStop) {
                     hideLogo()
                 } else if (hasName && hasStart) {
@@ -127,7 +131,38 @@ class ListenService : Service() {
         }
         logoView = null
     }
+private fun callByName(spoken: String) {
+    try {
+        var name = spoken
+        val junk = listOf("कॉल", "call", "लगाओ", "को", "ब्रह्मास्त्र", "brahmastra", "करो", "karo", "kar", "दो")
+        for (j in junk) {
+            name = name.replace(j, " ", ignoreCase = true)
+        }
+        name = name.trim().split(" ").firstOrNull { it.isNotBlank() } ?: return
 
+        val cursor = contentResolver.query(
+            android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(
+                android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
+                android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
+            ),
+            android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?",
+            arrayOf("%$name%"),
+            null
+        )
+        var number: String? = null
+        cursor?.use {
+            if (it.moveToFirst()) number = it.getString(0)
+        }
+        if (number != null) {
+            val callIntent = Intent(Intent.ACTION_CALL)
+            callIntent.data = android.net.Uri.parse("tel:" + number)
+            callIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(callIntent)
+        }
+    } catch (e: Throwable) {
+    }
+}
     override fun onDestroy() {
         recognizer?.destroy()
         hideLogo()
