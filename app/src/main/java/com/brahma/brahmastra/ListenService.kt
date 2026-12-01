@@ -128,9 +128,8 @@ private fun callByName(spoken: String) {
         for (j in junk) {
             name = name.replace(j, " ", ignoreCase = true)
         }
-        name = name.trim().split(" ").firstOrNull { it.isNotBlank() } ?: ""
-
-        if (name.isBlank()) {
+        val words = name.trim().split(" ").filter { it.isNotBlank() }
+        if (words.isEmpty()) {
             toast("Naam nahi mila")
             return
         }
@@ -148,45 +147,79 @@ private fun callByName(spoken: String) {
             "े" to "e", "ै" to "ai", "ो" to "o", "ौ" to "au",
             "ं" to "n", "ँ" to "n", "्" to "", "़" to ""
         )
-        var eng = ""
-        for (ch in name) {
-            eng += map[ch.toString()] ?: ch.toString()
-        }
-
-        val tries = ArrayList<String>()
-        tries.add(name)
-        tries.add(eng)
-        var shorter = eng
-        while (shorter.length > 3) {
-            shorter = shorter.dropLast(1)
-            tries.add(shorter)
-        }
-
-        var number: String? = null
-        for (t in tries) {
-            val cursor = contentResolver.query(
-                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                arrayOf(
-                    ContactsContract.CommonDataKinds.Phone.NUMBER,
-                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
-                ),
-                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?",
-                arrayOf("%" + t + "%"),
-                null
-            )
-            cursor?.use {
-                if (it.moveToFirst()) number = it.getString(0)
+        val engWords = ArrayList<String>()
+        for (w in words) {
+            if (w == "सर") {
+                engWords.add("sir")
+                continue
             }
-            if (number != null) break
+            var e = ""
+            for (ch in w) {
+                e += map[ch.toString()] ?: ch.toString()
+            }
+            engWords.add(e)
+        }
+        val engFull = engWords.joinToString(" ")
+
+        val names = ArrayList<String>()
+        val numbers = ArrayList<String>()
+        val cursor = contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(
+                ContactsContract.CommonDataKinds.Phone.NUMBER,
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
+            ),
+            null, null, null
+        )
+        cursor?.use {
+            while (it.moveToNext()) {
+                numbers.add(it.getString(0) ?: "")
+                names.add(it.getString(1) ?: "")
+            }
         }
 
-        toast("Naam: " + name + " (" + eng + ")  Number: " + number)
+        fun score(contact: String): Int {
+            val c = contact.lowercase().trim()
+            var best = 0
+            if (c == engFull) best = 100
+            else if (c == words.joinToString(" ")) best = 100
+            else {
+                var hit = 0
+                for (ew in engWords) {
+                    if (ew.length >= 3) {
+                        var k = ew
+                        while (k.length >= 3) {
+                            if (c.contains(k)) { hit += k.length; break }
+                            k = k.dropLast(1)
+                        }
+                    }
+                }
+                best = hit
+                val extra = c.split(" ").size - engWords.size
+                if (extra > 0) best -= extra
+            }
+            return best
+        }
 
-        if (number != null) {
+        var bestIndex = -1
+        var bestScore = 0
+        for (i in names.indices) {
+            val s = score(names[i])
+            if (s > bestScore) {
+                bestScore = s
+                bestIndex = i
+            }
+        }
+
+        if (bestIndex >= 0) {
+            val number = numbers[bestIndex]
+            toast("Suna: " + words.joinToString(" ") + " -> " + names[bestIndex] + " " + number)
             val callIntent = Intent(Intent.ACTION_CALL)
             callIntent.data = Uri.parse("tel:" + number)
             callIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(callIntent)
+        } else {
+            toast("Koi contact nahi mila: " + engFull)
         }
     } catch (e: Throwable) {
         toast("Call error: " + e.message)
