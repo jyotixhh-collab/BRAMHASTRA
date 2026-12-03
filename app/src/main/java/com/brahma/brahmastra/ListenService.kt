@@ -137,7 +137,11 @@ private fun openApp(spoken: String) {
             "कैमरा" to "camera", "कैमरे" to "camera",
             "यूट्यूब" to "youtube", "यूटयूब" to "youtube",
             "व्हाट्सएप" to "whatsapp", "व्हाट्सऐप" to "whatsapp", "वाट्सएप" to "whatsapp",
+            "व्हाट्स" to "whatsapp", "वॉट्सएप" to "whatsapp", "वॉट्सऐप" to "whatsapp",
             "इंस्टाग्राम" to "instagram", "इंस्टा" to "instagram",
+            "फ्लिपकार्ट" to "flipkart", "फ्लिपकार्ड" to "flipkart", "फ्लिप" to "flipkart",
+            "अमेज़न" to "amazon", "अमेजन" to "amazon", "अमेज़ॉन" to "amazon",
+            "मीशो" to "meesho", "पेटीएम" to "paytm", "फोनपे" to "phonepe",
             "गूगल" to "google", "क्रोम" to "chrome",
             "सेटिंग" to "settings", "सेटिंग्स" to "settings",
             "गैलरी" to "gallery", "फोटो" to "photos", "फोटोज" to "photos",
@@ -149,12 +153,33 @@ private fun openApp(spoken: String) {
             "डायलर" to "phone", "फोन" to "phone", "कॉन्टैक्ट" to "contacts"
         )
         val target = words.joinToString(" ")
-        var eng = target.lowercase()
+        var eng = ""
         for ((hi, en) in aliases) {
             if (target.contains(hi)) {
                 eng = en
                 break
             }
+        }
+
+        if (eng.isEmpty()) {
+            val map = mapOf(
+                "अ" to "a", "आ" to "a", "इ" to "i", "ई" to "i", "उ" to "u", "ऊ" to "u",
+                "ए" to "e", "ऐ" to "ai", "ओ" to "o", "औ" to "au",
+                "क" to "k", "ख" to "kh", "ग" to "g", "घ" to "gh", "च" to "ch", "छ" to "chh",
+                "ज" to "j", "झ" to "jh", "ट" to "t", "ठ" to "th", "ड" to "d", "ढ" to "dh",
+                "त" to "t", "थ" to "th", "द" to "d", "ध" to "dh", "न" to "n",
+                "प" to "p", "फ" to "f", "ब" to "b", "भ" to "bh", "म" to "m",
+                "य" to "y", "र" to "r", "ल" to "l", "व" to "v", "श" to "sh", "ष" to "sh",
+                "स" to "s", "ह" to "h", "ज़" to "z",
+                "ा" to "a", "ि" to "i", "ी" to "i", "ु" to "u", "ू" to "u",
+                "े" to "e", "ै" to "ai", "ो" to "o", "ौ" to "au",
+                "ं" to "n", "ँ" to "n", "्" to "", "़" to ""
+            )
+            var e = ""
+            for (ch in target) {
+                e += map[ch.toString()] ?: ch.toString()
+            }
+            eng = e.replace(" ", "").lowercase()
         }
 
         val pm = packageManager
@@ -167,10 +192,18 @@ private fun openApp(spoken: String) {
         var bestScore = 0
         for (info in apps) {
             val label = info.loadLabel(pm).toString().lowercase()
+            val flat = label.replace(" ", "")
             var s = 0
-            if (label == eng) s = 100
-            else if (label.contains(eng) && eng.length >= 3) s = 50 + eng.length
-            else if (eng.contains(label) && label.length >= 3) s = 30 + label.length
+            if (flat == eng) s = 100
+            else if (flat.contains(eng) && eng.length >= 3) s = 50 + eng.length
+            else if (eng.contains(flat) && flat.length >= 3) s = 30 + flat.length
+            else if (eng.length >= 4) {
+                var k = eng
+                while (k.length >= 4) {
+                    if (flat.contains(k)) { s = k.length; break }
+                    k = k.dropLast(1)
+                }
+            }
             if (s > bestScore) {
                 bestScore = s
                 bestPackage = info.activityInfo.packageName
@@ -251,6 +284,17 @@ private fun openApp(spoken: String) {
                 }
                 engWords.add(e)
             }
+            val nick = mapOf(
+    "माँ" to "maa", "मां" to "maa", "मम्मी" to "mummy",
+    "पापा" to "papa", "भाई" to "bhai", "दीदी" to "didi"
+)
+for (w in words) {
+    val hit = nick[w]
+    if (hit != null) {
+        engWords.clear()
+        engWords.add(hit)
+    }
+}
             val engFull = engWords.joinToString(" ")
 
             val names = ArrayList<String>()
