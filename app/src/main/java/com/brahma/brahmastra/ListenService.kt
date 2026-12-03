@@ -89,7 +89,10 @@ val hasCall = text.contains("कॉल") || text.contains("call") ||
 val hasOpen = text.contains("खोलो") || text.contains("खोल") ||
     text.contains("ओपन") || text.contains("open") ||
     text.contains("चालू")
-
+val hasSearch = text.contains("सर्च") || text.contains("search") ||
+    text.contains("खोजो") || text.contains("खोज") ||
+    text.contains("ढूंढो") || text.contains("ढूँढो")
+if (hasName && hasStop) {
 if (hasName && hasStop) {
     hideAll()
 } else if (hasName && hasStart) {
@@ -98,6 +101,9 @@ if (hasName && hasStop) {
 } else if (hasCall && isActive()) {
     shrinkToCorner()
     callByName(text)
+} else if (hasSearch && isActive()) {
+    shrinkToCorner()
+    searchWeb(text)
 } else if (hasOpen && isActive()) {
     shrinkToCorner()
     openApp(text)
@@ -227,6 +233,36 @@ private fun openApp(spoken: String) {
         toast("Open error: " + e.message)
     }
 }
+private fun searchWeb(spoken: String) {
+    try {
+        var q = spoken
+        val junk = listOf(
+            "ब्रह्मास्त्र", "ब्रम्हास्त्र", "brahmastra", "bramhastra",
+            "यूट्यूब", "यूटयूब", "youtube", "गूगल", "google",
+            "पर", "में", "मे", "सर्च", "search", "खोजो", "खोज", "ढूंढो", "ढूँढो",
+            "करो", "karo", "दो", "जी"
+        )
+        val isYoutube = spoken.contains("यूट्यूब") || spoken.contains("यूटयूब") ||
+            spoken.contains("youtube")
+        for (j in junk) {
+            q = q.replace(j, " ", ignoreCase = true)
+        }
+        q = q.trim().split(" ").filter { it.isNotBlank() }.joinToString(" ")
+        if (q.isBlank()) {
+            toast("Kya khojna hai, ye nahi suna")
+            return
+        }
+        val encoded = Uri.encode(q)
+        val url = if (isYoutube) {
+            "https://www.youtube.com/results?search_query=" + encoded
+        } else {
+            "https://www.google.com/search?q=" + encoded
+        }
+        toast("Khoj raha hoon: " + q)
+        val i = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(i)
+    }
     private fun restart() {
         handler.postDelayed({
             try {
