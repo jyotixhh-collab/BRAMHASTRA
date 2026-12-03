@@ -28,6 +28,20 @@ class ListenService : Service() {
     private var miniView: GlowView? = null
     private val handler = Handler(Looper.getMainLooper())
 
+    private val hiMap = mapOf(
+        "अ" to "a", "आ" to "a", "इ" to "i", "ई" to "i", "उ" to "u", "ऊ" to "u",
+        "ए" to "e", "ऐ" to "ai", "ओ" to "o", "औ" to "au",
+        "क" to "k", "ख" to "kh", "ग" to "g", "घ" to "gh", "च" to "ch", "छ" to "chh",
+        "ज" to "j", "झ" to "jh", "ट" to "t", "ठ" to "th", "ड" to "d", "ढ" to "dh",
+        "त" to "t", "थ" to "th", "द" to "d", "ध" to "dh", "न" to "n",
+        "प" to "p", "फ" to "f", "ब" to "b", "भ" to "bh", "म" to "m",
+        "य" to "y", "र" to "r", "ल" to "l", "व" to "v", "श" to "sh", "ष" to "sh",
+        "स" to "s", "ह" to "h",
+        "ा" to "a", "ि" to "i", "ी" to "i", "ु" to "u", "ू" to "u",
+        "े" to "e", "ै" to "ai", "ो" to "o", "ौ" to "au",
+        "ं" to "n", "ँ" to "n", "्" to "", "़" to ""
+    )
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -76,42 +90,45 @@ class ListenService : Service() {
                     toast("Suna: " + text)
                 }
 
-            val hasName = text.contains("brah") || text.contains("bram") ||
-    text.contains("ब्रह्म") || text.contains("ब्रम्ह")
-val hasStart = text.contains("start") || text.contains("स्टार्ट")
-val hasStop = text.contains("stop") || text.contains("end") ||
-    text.contains("स्टॉप") || text.contains("एंड") ||
-    text.contains("बंद")
-val hasCall = text.contains("कॉल") || text.contains("call") ||
-    text.contains("काल") || text.contains("कोल") ||
-    text.contains("लगाओ") || text.contains("मिलाओ") ||
-    text.contains("लगा दो") || text.contains("फोन")
-val hasOpen = text.contains("खोलो") || text.contains("खोल") ||
-    text.contains("ओपन") || text.contains("open") ||
-    text.contains("चालू")
-val hasSearch = text.contains("सर्च") || text.contains("search") ||
-    text.contains("खोजो") || text.contains("खोज") ||
-    text.contains("ढूंढो") || text.contains("ढूँढो")
-if (hasName && hasStop) {
-if (hasName && hasStop) {
-    hideAll()
-} else if (hasName && hasStart) {
-    hideMini()
-    showLogo()
-} else if (hasCall && isActive()) {
-    shrinkToCorner()
-    callByName(text)
-} else if (hasSearch && isActive()) {
-    shrinkToCorner()
-    searchWeb(text)
-} else if (hasOpen && isActive()) {
-    shrinkToCorner()
-    openApp(text)
-}
-restart()    
-                
+                val hasName = text.contains("brah") || text.contains("bram") ||
+                    text.contains("ब्रह्म") || text.contains("ब्रम्ह")
+                val hasStart = text.contains("start") || text.contains("स्टार्ट")
+                val hasStop = text.contains("stop") || text.contains("end") ||
+                    text.contains("स्टॉप") || text.contains("एंड") ||
+                    text.contains("बंद")
+                val hasCall = text.contains("कॉल") || text.contains("call") ||
+                    text.contains("काल") || text.contains("कोल") ||
+                    text.contains("लगाओ") || text.contains("मिलाओ") ||
+                    text.contains("लगा दो") || text.contains("फोन")
+                val hasSearch = text.contains("सर्च") || text.contains("search") ||
+                    text.contains("खोजो") || text.contains("खोज") ||
+                    text.contains("ढूंढो") || text.contains("ढूँढो")
+                val hasOpen = text.contains("खोलो") || text.contains("खोल") ||
+                    text.contains("ओपन") || text.contains("open") ||
+                    text.contains("चालू")
+
+                if (hasName && hasStop) {
+                    hideAll()
+                } else if (hasName && hasStart) {
+                    hideMini()
+                    showLogo()
+                } else if (hasCall && isActive()) {
+                    shrinkToCorner()
+                    callByName(text)
+                } else if (hasSearch && isActive()) {
+                    shrinkToCorner()
+                    searchWeb(text)
+                } else if (hasOpen && isActive()) {
+                    shrinkToCorner()
+                    openApp(text)
+                }
+                restart()
             }
-            override fun onError(error: Int) { restart() }
+
+            override fun onError(error: Int) {
+                restart()
+            }
+
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {}
@@ -122,147 +139,7 @@ restart()
         })
         restart()
     }
-private fun openApp(spoken: String) {
-    try {
-        var name = spoken
-        val junk = listOf(
-            "ब्रह्मास्त्र", "ब्रम्हास्त्र", "brahmastra", "bramhastra",
-            "खोलो", "खोल", "ओपन", "open", "चालू", "करो", "karo",
-            "को", "ko", "दो", "जी", "ऐप", "app", "एप"
-        )
-        for (j in junk) {
-            name = name.replace(j, " ", ignoreCase = true)
-        }
-        val words = name.trim().split(" ").filter { it.isNotBlank() }
-        if (words.isEmpty()) {
-            toast("App ka naam nahi mila")
-            return
-        }
 
-        val aliases = mapOf(
-            "कैमरा" to "camera", "कैमरे" to "camera",
-            "यूट्यूब" to "youtube", "यूटयूब" to "youtube",
-            "व्हाट्सएप" to "whatsapp", "व्हाट्सऐप" to "whatsapp", "वाट्सएप" to "whatsapp",
-            "व्हाट्स" to "whatsapp", "वॉट्सएप" to "whatsapp", "वॉट्सऐप" to "whatsapp",
-            "इंस्टाग्राम" to "instagram", "इंस्टा" to "instagram",
-            "फ्लिपकार्ट" to "flipkart", "फ्लिपकार्ड" to "flipkart", "फ्लिप" to "flipkart",
-            "अमेज़न" to "amazon", "अमेजन" to "amazon", "अमेज़ॉन" to "amazon",
-            "मीशो" to "meesho", "पेटीएम" to "paytm", "फोनपे" to "phonepe",
-            "गूगल" to "google", "क्रोम" to "chrome",
-            "सेटिंग" to "settings", "सेटिंग्स" to "settings",
-            "गैलरी" to "gallery", "फोटो" to "photos", "फोटोज" to "photos",
-            "मैप्स" to "maps", "मैप" to "maps",
-            "जीमेल" to "gmail", "टेलीग्राम" to "telegram",
-            "कैलकुलेटर" to "calculator", "घड़ी" to "clock",
-            "म्यूजिक" to "music", "स्पॉटिफाई" to "spotify",
-            "फेसबुक" to "facebook", "ट्विटर" to "twitter",
-            "डायलर" to "phone", "फोन" to "phone", "कॉन्टैक्ट" to "contacts"
-        )
-        val target = words.joinToString(" ")
-        var eng = ""
-        for ((hi, en) in aliases) {
-            if (target.contains(hi)) {
-                eng = en
-                break
-            }
-        }
-
-        if (eng.isEmpty()) {
-            val map = mapOf(
-                "अ" to "a", "आ" to "a", "इ" to "i", "ई" to "i", "उ" to "u", "ऊ" to "u",
-                "ए" to "e", "ऐ" to "ai", "ओ" to "o", "औ" to "au",
-                "क" to "k", "ख" to "kh", "ग" to "g", "घ" to "gh", "च" to "ch", "छ" to "chh",
-                "ज" to "j", "झ" to "jh", "ट" to "t", "ठ" to "th", "ड" to "d", "ढ" to "dh",
-                "त" to "t", "थ" to "th", "द" to "d", "ध" to "dh", "न" to "n",
-                "प" to "p", "फ" to "f", "ब" to "b", "भ" to "bh", "म" to "m",
-                "य" to "y", "र" to "r", "ल" to "l", "व" to "v", "श" to "sh", "ष" to "sh",
-                "स" to "s", "ह" to "h", "ज़" to "z",
-                "ा" to "a", "ि" to "i", "ी" to "i", "ु" to "u", "ू" to "u",
-                "े" to "e", "ै" to "ai", "ो" to "o", "ौ" to "au",
-                "ं" to "n", "ँ" to "n", "्" to "", "़" to ""
-            )
-            var e = ""
-            for (ch in target) {
-                e += map[ch.toString()] ?: ch.toString()
-            }
-            eng = e.replace(" ", "").lowercase()
-        }
-
-        val pm = packageManager
-        val launchIntent = Intent(Intent.ACTION_MAIN)
-        launchIntent.addCategory(Intent.CATEGORY_LAUNCHER)
-        val apps = pm.queryIntentActivities(launchIntent, 0)
-
-        var bestPackage: String? = null
-        var bestLabel = ""
-        var bestScore = 0
-        for (info in apps) {
-            val label = info.loadLabel(pm).toString().lowercase()
-            val flat = label.replace(" ", "")
-            var s = 0
-            if (flat == eng) s = 100
-            else if (flat.contains(eng) && eng.length >= 3) s = 50 + eng.length
-            else if (eng.contains(flat) && flat.length >= 3) s = 30 + flat.length
-            else if (eng.length >= 4) {
-                var k = eng
-                while (k.length >= 4) {
-                    if (flat.contains(k)) { s = k.length; break }
-                    k = k.dropLast(1)
-                }
-            }
-            if (s > bestScore) {
-                bestScore = s
-                bestPackage = info.activityInfo.packageName
-                bestLabel = label
-            }
-        }
-
-        if (bestPackage != null) {
-            val open = pm.getLaunchIntentForPackage(bestPackage)
-            if (open != null) {
-                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                toast("Khol raha hoon: " + bestLabel)
-                startActivity(open)
-            } else {
-                toast("App khul nahi paya: " + bestLabel)
-            }
-        } else {
-            toast("App nahi mila: " + eng)
-        }
-    } catch (e: Throwable) {
-        toast("Open error: " + e.message)
-    }
-}
-private fun searchWeb(spoken: String) {
-    try {
-        var q = spoken
-        val junk = listOf(
-            "ब्रह्मास्त्र", "ब्रम्हास्त्र", "brahmastra", "bramhastra",
-            "यूट्यूब", "यूटयूब", "youtube", "गूगल", "google",
-            "पर", "में", "मे", "सर्च", "search", "खोजो", "खोज", "ढूंढो", "ढूँढो",
-            "करो", "karo", "दो", "जी"
-        )
-        val isYoutube = spoken.contains("यूट्यूब") || spoken.contains("यूटयूब") ||
-            spoken.contains("youtube")
-        for (j in junk) {
-            q = q.replace(j, " ", ignoreCase = true)
-        }
-        q = q.trim().split(" ").filter { it.isNotBlank() }.joinToString(" ")
-        if (q.isBlank()) {
-            toast("Kya khojna hai, ye nahi suna")
-            return
-        }
-        val encoded = Uri.encode(q)
-        val url = if (isYoutube) {
-            "https://www.youtube.com/results?search_query=" + encoded
-        } else {
-            "https://www.google.com/search?q=" + encoded
-        }
-        toast("Khoj raha hoon: " + q)
-        val i = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivity(i)
-    }
     private fun restart() {
         handler.postDelayed({
             try {
@@ -276,6 +153,14 @@ private fun searchWeb(spoken: String) {
             } catch (e: Throwable) {
             }
         }, 500)
+    }
+
+    private fun toEnglish(word: String): String {
+        var e = ""
+        for (ch in word) {
+            e += hiMap[ch.toString()] ?: ch.toString()
+        }
+        return e
     }
 
     private fun callByName(spoken: String) {
@@ -295,42 +180,24 @@ private fun searchWeb(spoken: String) {
                 return
             }
 
-            val map = mapOf(
-                "अ" to "a", "आ" to "a", "इ" to "i", "ई" to "i", "उ" to "u", "ऊ" to "u",
-                "ए" to "e", "ऐ" to "ai", "ओ" to "o", "औ" to "au",
-                "क" to "k", "ख" to "kh", "ग" to "g", "घ" to "gh", "च" to "ch", "छ" to "chh",
-                "ज" to "j", "झ" to "jh", "ट" to "t", "ठ" to "th", "ड" to "d", "ढ" to "dh",
-                "त" to "t", "थ" to "th", "द" to "d", "ध" to "dh", "न" to "n",
-                "प" to "p", "फ" to "f", "ब" to "b", "भ" to "bh", "म" to "m",
-                "य" to "y", "र" to "r", "ल" to "l", "व" to "v", "श" to "sh", "ष" to "sh",
-                "स" to "s", "ह" to "h",
-                "ा" to "a", "ि" to "i", "ी" to "i", "ु" to "u", "ू" to "u",
-                "े" to "e", "ै" to "ai", "ो" to "o", "ौ" to "au",
-                "ं" to "n", "ँ" to "n", "्" to "", "़" to ""
+            val nick = mapOf(
+                "माँ" to "maa", "मां" to "maa", "मम्मी" to "mummy",
+                "पापा" to "papa", "भाई" to "bhai", "दीदी" to "didi"
             )
             val engWords = ArrayList<String>()
             for (w in words) {
+                val hit = nick[w]
+                if (hit != null) {
+                    engWords.clear()
+                    engWords.add(hit)
+                    break
+                }
                 if (w == "सर") {
                     engWords.add("sir")
-                    continue
+                } else {
+                    engWords.add(toEnglish(w))
                 }
-                var e = ""
-                for (ch in w) {
-                    e += map[ch.toString()] ?: ch.toString()
-                }
-                engWords.add(e)
             }
-            val nick = mapOf(
-    "माँ" to "maa", "मां" to "maa", "मम्मी" to "mummy",
-    "पापा" to "papa", "भाई" to "bhai", "दीदी" to "didi"
-)
-for (w in words) {
-    val hit = nick[w]
-    if (hit != null) {
-        engWords.clear()
-        engWords.add(hit)
-    }
-}
             val engFull = engWords.joinToString(" ")
 
             val names = ArrayList<String>()
@@ -350,33 +217,31 @@ for (w in words) {
                 }
             }
 
-            fun score(contact: String): Int {
-                val c = contact.lowercase().trim()
-                var best = 0
-                if (c == engFull) best = 100
-                else if (c == words.joinToString(" ")) best = 100
-                else {
+            var bestIndex = -1
+            var bestScore = 0
+            for (i in names.indices) {
+                val c = names[i].lowercase().trim()
+                var s = 0
+                if (c == engFull || c == words.joinToString(" ")) {
+                    s = 100
+                } else {
                     var hit = 0
                     for (ew in engWords) {
                         if (ew.length >= 3) {
                             var k = ew
                             while (k.length >= 3) {
-                                if (c.contains(k)) { hit += k.length; break }
+                                if (c.contains(k)) {
+                                    hit += k.length
+                                    break
+                                }
                                 k = k.dropLast(1)
                             }
                         }
                     }
-                    best = hit
+                    s = hit
                     val extra = c.split(" ").size - engWords.size
-                    if (extra > 0) best -= extra
+                    if (extra > 0) s -= extra
                 }
-                return best
-            }
-
-            var bestIndex = -1
-            var bestScore = 0
-            for (i in names.indices) {
-                val s = score(names[i])
                 if (s > bestScore) {
                     bestScore = s
                     bestIndex = i
@@ -395,6 +260,140 @@ for (w in words) {
             }
         } catch (e: Throwable) {
             toast("Call error: " + e.message)
+        }
+    }
+
+    private fun openApp(spoken: String) {
+        try {
+            var name = spoken
+            val junk = listOf(
+                "ब्रह्मास्त्र", "ब्रम्हास्त्र", "brahmastra", "bramhastra",
+                "खोलो", "खोल", "ओपन", "open", "चालू", "करो", "karo",
+                "को", "ko", "दो", "जी", "ऐप", "app", "एप"
+            )
+            for (j in junk) {
+                name = name.replace(j, " ", ignoreCase = true)
+            }
+            val words = name.trim().split(" ").filter { it.isNotBlank() }
+            if (words.isEmpty()) {
+                toast("App ka naam nahi mila")
+                return
+            }
+
+            val aliases = mapOf(
+                "कैमरा" to "camera", "कैमरे" to "camera",
+                "यूट्यूब" to "youtube", "यूटयूब" to "youtube",
+                "व्हाट्सएप" to "whatsapp", "व्हाट्सऐप" to "whatsapp", "वाट्सएप" to "whatsapp",
+                "व्हाट्स" to "whatsapp", "वाट्स" to "whatsapp", "वॉट्सएप" to "whatsapp",
+                "इंस्टाग्राम" to "instagram", "इंस्टा" to "instagram",
+                "गूगल" to "google", "क्रोम" to "chrome",
+                "सेटिंग" to "settings", "सेटिंग्स" to "settings",
+                "गैलरी" to "gallery", "फोटो" to "photos", "फोटोज" to "photos",
+                "मैप्स" to "maps", "मैप" to "maps",
+                "जीमेल" to "gmail", "टेलीग्राम" to "telegram",
+                "कैलकुलेटर" to "calculator", "घड़ी" to "clock",
+                "म्यूजिक" to "music", "स्पॉटिफाई" to "spotify",
+                "फेसबुक" to "facebook", "ट्विटर" to "twitter",
+                "फ्लिपकार्ट" to "flipkart", "फ्लिपकार्ड" to "flipkart", "फिलिपकार्ट" to "flipkart",
+                "अमेज़न" to "amazon", "अमेजन" to "amazon", "अमेज़ॉन" to "amazon",
+                "डायलर" to "phone", "कॉन्टैक्ट" to "contacts"
+            )
+
+            val target = words.joinToString(" ")
+            var eng = ""
+            for ((hi, en) in aliases) {
+                if (target.contains(hi)) {
+                    eng = en
+                    break
+                }
+            }
+            if (eng.isEmpty()) {
+                eng = toEnglish(target.lowercase()).replace(" ", "")
+            }
+
+            val pm = packageManager
+            val launchIntent = Intent(Intent.ACTION_MAIN)
+            launchIntent.addCategory(Intent.CATEGORY_LAUNCHER)
+            val apps = pm.queryIntentActivities(launchIntent, 0)
+
+            var bestPackage: String? = null
+            var bestLabel = ""
+            var bestScore = 0
+            for (info in apps) {
+                val label = info.loadLabel(pm).toString().lowercase()
+                val flat = label.replace(" ", "")
+                var s = 0
+                if (flat == eng) {
+                    s = 100
+                } else if (flat.contains(eng) && eng.length >= 3) {
+                    s = 50 + eng.length
+                } else if (eng.contains(flat) && flat.length >= 3) {
+                    s = 30 + flat.length
+                } else {
+                    var k = eng
+                    while (k.length > 3) {
+                        k = k.dropLast(1)
+                        if (flat.contains(k)) {
+                            s = k.length
+                            break
+                        }
+                    }
+                }
+                if (s > bestScore) {
+                    bestScore = s
+                    bestPackage = info.activityInfo.packageName
+                    bestLabel = label
+                }
+            }
+
+            if (bestPackage != null) {
+                val open = pm.getLaunchIntentForPackage(bestPackage)
+                if (open != null) {
+                    open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    toast("Khol raha hoon: " + bestLabel)
+                    startActivity(open)
+                } else {
+                    toast("App khul nahi paya: " + bestLabel)
+                }
+            } else {
+                toast("App nahi mila: " + eng)
+            }
+        } catch (e: Throwable) {
+            toast("Open error: " + e.message)
+        }
+    }
+
+    private fun searchWeb(spoken: String) {
+        try {
+            var q = spoken
+            val junk = listOf(
+                "ब्रह्मास्त्र", "ब्रम्हास्त्र", "brahmastra", "bramhastra",
+                "यूट्यूब", "यूटयूब", "youtube", "गूगल", "google",
+                "पर", "में", "मे", "सर्च", "search", "खोजो", "खोज", "ढूंढो", "ढूँढो",
+                "करो", "karo", "दो", "जी", "on"
+            )
+            val isYoutube = spoken.contains("यूट्यूब") || spoken.contains("यूटयूब") ||
+                spoken.contains("youtube")
+            for (j in junk) {
+                q = q.replace(j, " ", ignoreCase = true)
+            }
+            q = q.trim().split(" ").filter { it.isNotBlank() }.joinToString(" ")
+            if (q.isBlank()) {
+                toast("Kya khojna hai, ye nahi suna")
+                return
+            }
+            val encoded = Uri.encode(q)
+            val url = if (isYoutube) {
+                "https://www.youtube.com/results?search_query=" + encoded
+            } else {
+                "https://www.google.com/search?q=" + encoded
+            }
+            toast("Khoj raha hoon: " + q)
+            val i = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(i)
+        } catch (e: Throwable) {
+            toast("Search error: " + e.message)
         }
     }
 
@@ -483,3 +482,6 @@ for (w in words) {
         super.onDestroy()
     }
 }
+    
+
+    
