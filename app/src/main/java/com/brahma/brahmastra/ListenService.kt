@@ -382,7 +382,7 @@ class ListenService : Service() {
                 toast("Kya khojna hai, ye nahi suna")
                 return
             }
-            val encoded = Uri.encode(q)
+            val encoded = Uri.encode(toEnglish(q))
             val url = if (isYoutube) {
                 "https://www.youtube.com/results?search_query=" + encoded
             } else {
